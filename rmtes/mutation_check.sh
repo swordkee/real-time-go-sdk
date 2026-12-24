@@ -71,8 +71,34 @@ expect_red "控制分支删除"
 cp "$BAK/rmtes.go" rmtes/rmtes.go
 expect_green "控制分支还原"
 
+# RTSDK-9363 新增锁的变异自检（上游 54722c8350a6；
+# 旧代码缺 controlParse 的 iIter >= endPtr 与 RREP 的 cache 容量上限）。
+echo "== 变异 3：删除 controlParse 末尾越界守卫（iIter >= endPtr -> false）=="
+python3 - <<'PY'
+p = "rmtes/rmtes.go"
+s = open(p, encoding="utf-8").read()
+old = "\tfor {\n\t\ti++\n\t\tlength++\n\t\tif i >= n {\n\t\t\treturn 0, escError\n\t\t}\n"
+assert s.count(old) == 1, "变异锚点不唯一"
+open(p, "w", encoding="utf-8", newline="\n").write(s.replace(old, "\tfor {\n\t\ti++\n\t\tlength++\n", 1))
+PY
+expect_red "controlParse 末尾守卫删除"
+cp "$BAK/rmtes.go" rmtes/rmtes.go
+expect_green "controlParse 末尾守卫还原"
+
+echo "== 变异 4：放宽 RREP 缓存上限（applyCacheLimit -> 1MiB）=="
+python3 - <<'PY'
+p = "rmtes/rmtes.go"
+s = open(p, encoding="utf-8").read()
+old = "\tlimit := inputLen*maxCacheBytes + 4096\n"
+assert s.count(old) == 1, "变异锚点不唯一"
+open(p, "w", encoding="utf-8", newline="\n").write(s.replace(old, "\tlimit := 1 << 20\n", 1))
+PY
+expect_red "RREP 缓存上限放宽"
+cp "$BAK/rmtes.go" rmtes/rmtes.go
+expect_green "RREP 缓存上限还原"
+
 if [ "$fail" -ne 0 ]; then
   echo "MUTATION CHECK: FAIL"
   exit 1
 fi
-echo "MUTATION CHECK: PASS (2/2 变异均能转红)"
+echo "MUTATION CHECK: PASS (4/4 变异均能转红)"

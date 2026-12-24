@@ -7,9 +7,10 @@ Consumer。**零 cgo、零 `.so`、零 purego** —— `CGO_ENABLED=0` 可编译
 > 供需要在无闭源库环境下直连 TREP/ADS 的 Go 服务使用。不是 LSEG 官方 SDK，不包含任何 LSEG 二进制或头文件。
 
 **原仓地址（转译来源）**：`https://github.com/Refinitiv/Real-Time-SDK`（LSEG/Refinitiv Real-Time SDK，
-Apache-2.0）；本项目对照的是 `7d219a600`（2026-09-16，RTSDK 2.4.1.L1 / ETA C 3.10.1.0）
+Apache-2.0）；本项目对照的是 `54722c8350a6`（2026-12-01，RTSDK 2.4.1.L2 / ETA C 3.10.1.1 / Curl 8.23.0 / zlib 1.4）
 的 `Cpp-C/Eta/{Impl,Include,etc}` 与 `Cpp-C/Ema/Src`。版权归 LSEG/Refinitiv，见原仓 LICENSE；
 本仓只做语言级转换与等价测试，不含原仓任何二进制/头文件。
+上游 2.4.1.L1→L2 的增量核对与同步清单见 [docs/upstream-sync-20261224.md](docs/upstream-sync-20261224.md)。
 
 ## 包结构
 

@@ -2,6 +2,7 @@ package rmtes
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -160,5 +161,47 @@ func TestApplyToCacheCursorMove(t *testing.T) {
 	}
 	if !bytes.Equal(got, []byte{'A', 0x00, 'B'}) {
 		t.Fatalf("got % x, want 41 00 42", got)
+	}
+}
+
+// RTSDK-9363（上游 54722c8350a6，Cpp-C/Eta/Impl/Codec/rsslRmtes.c）：
+// controlParse / rsslRMTESToUTF8 / rsslRMTESApplyToCache 补齐了转义与 stride-2
+// 读越界、以及 cacheBufPos + numCount 整数溢出。本组向量逐条取自该修复的补丁，
+// 锁住 Go 侧对应分支的 fail-closed 行为（变异自检见 rmtes/mutation_check.sh）。
+func TestUpstreamRTSDK9363BoundsVectors(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []byte
+	}{
+		// controlParse: iIter++ 后必须判 iIter >= endPtr（ESC 序列在末尾截断）。
+		{"ESC 序列在末尾截断", []byte{0x1B}},
+		{"ESC 24 在末尾截断", []byte{0x1B, 0x24}},
+		{"ESC 26 在末尾截断", []byte{0x1B, 0x26, 0x40, 0x1B}},
+		{"ESC 2640ESC24 在末尾截断", []byte{0x1B, 0x26, 0x40, 0x1B, 0x24}},
+		// controlParse: LBRKT 数字循环内 ++iIter 后判 iIter == endPtr。
+		{"ESC [ 数字在末尾截断", []byte{0x1B, 0x5B, 0x31, 0x32}},
+		// toUTF8FromCache: stride==2 时必须是 (inIter + 1) < endInput。
+		{"GL stride2 末字节不足", []byte{0x1B, 0x24, 0x28, 0x47, 0x21}},
+		{"GR stride2 末字节不足", []byte{0x1B, 0x24, 0x2A, 0x47, 0x8E, 0xA1}},
+		// ApplyToCache: 0x25 后到达输入末尾（不得再读 inBuffer->data[inBufPos]）。
+		{"ApplyToCache 0x25 在末尾", []byte{0x1B, 0x25}},
+		// ApplyToCache: RREP 重复次数超过展开缓存上限，不得无界分配；
+		// 以及逼近 uint32 上限的计数，不得整数回绕。
+		{"RREP 超出缓存上限", []byte{'A', 0x1B, 0x5B, 0x31, 0x30, 0x30, 0x30, 0x30, 0x30, 0x62}},
+		{"RREP 计数溢出", []byte{'A', 0x1B, 0x5B, 0x34, 0x32, 0x39, 0x34, 0x39, 0x36, 0x37, 0x32, 0x39, 0x35, 0x62}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ToUTF8(tc.in)
+			if err == nil {
+				t.Fatalf("ToUTF8(% x) = % x, want ErrInvalidSequence", tc.in, got)
+			}
+			if !errors.Is(err, ErrInvalidSequence) {
+				t.Fatalf("ToUTF8(% x) err = %v, want ErrInvalidSequence", tc.in, err)
+			}
+			if got != nil {
+				t.Fatalf("ToUTF8(% x) 出错时仍返回数据 % x", tc.in, got)
+			}
+		})
 	}
 }

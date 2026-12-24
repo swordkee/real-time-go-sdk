@@ -496,15 +496,31 @@ func toUTF8FromCache(cache []byte) ([]byte, error) {
 	return out, nil
 }
 
+// maxCacheBytes 是 ApplyToCache 内部展开缓存的上限（RTSDK-9363 的输入验证口径）。
+// C 侧 rsslRMTESApplyToCache 由调用方提供 cacheBuf->allocatedLength，RHPA / RREP
+// 超界一律返回 BUFFER_TOO_SMALL；Go 侧 API 自行分配缓存，故按输入长度给出等价的
+// 上限（16 倍 + 4KiB 余量），防止 ESC [ 4294967295 b 之类输入触发 GB 级分配 OOM。
+const maxCacheBytes = 16
+
+func applyCacheLimit(inputLen int) int {
+	limit := inputLen*maxCacheBytes + 4096
+	if limit < 4096 { // 防溢出/负值
+		return 4096
+	}
+	return limit
+}
+
 // ApplyToCache 对应 C 的 rsslRMTESApplyToCache：
 // 展开 ESC [ n ` （光标移动）与 ESC [ n b（重复前一字符 n 次）命令，
 // 其余转义原样写入 cache，供 toUTF8FromCache 解析。
-// 单次调用语义：cache 初始为空（C 侧 cacheBuf->length 初始为 0）。
+// 单次调用语义：cache 初始为空（C 侧 cacheBuf->length 初始为 0）；
+// 展开结果超过 applyCacheLimit 时 fail-closed（对应 C 的 BUFFER_TOO_SMALL）。
 func ApplyToCache(input []byte) ([]byte, error) {
 	n := len(input)
 	if n == 0 {
 		return nil, ErrInvalidArgument
 	}
+	limit := applyCacheLimit(n)
 
 	buf := make([]byte, 0, n+8)
 	writePos, maxLen := 0, 0
@@ -513,10 +529,14 @@ func ApplyToCache(input []byte) ([]byte, error) {
 	escStart, escFirst := 0, false
 	state := stateNormal
 
-	ensure := func(target int) {
+	ensure := func(target int) error {
+		if target > limit {
+			return ErrInvalidSequence
+		}
 		for len(buf) < target {
 			buf = append(buf, 0)
 		}
+		return nil
 	}
 	if input[0] == escChar {
 		escFirst = true
@@ -532,7 +552,9 @@ func ApplyToCache(input []byte) ([]byte, error) {
 				escStart = pos
 				numCount = 0
 			} else {
-				ensure(writePos + 1)
+				if err := ensure(writePos + 1); err != nil {
+					return nil, err
+				}
 				buf[writePos] = b
 				writePos++
 				prevChar = b
@@ -545,12 +567,16 @@ func ApplyToCache(input []byte) ([]byte, error) {
 				if pos >= n || input[pos] != 0x30 {
 					return nil, ErrInvalidSequence
 				}
-				ensure(writePos + 3)
+				if err := ensure(writePos + 3); err != nil {
+					return nil, err
+				}
 				buf[writePos], buf[writePos+1], buf[writePos+2] = escChar, 0x25, 0x30
 				writePos += 3
 				state = stateNormal
 			} else {
-				ensure(writePos + 2)
+				if err := ensure(writePos + 2); err != nil {
+					return nil, err
+				}
 				buf[writePos], buf[writePos+1] = escChar, b
 				writePos += 2
 				state = stateNormal
@@ -566,15 +592,27 @@ func ApplyToCache(input []byte) ([]byte, error) {
 				if escStart == 0 {
 					escFirst = true
 				}
+				if int(numCount) > limit {
+					return nil, ErrInvalidSequence
+				}
 				writePos = int(numCount)
-				ensure(writePos)
+				if err := ensure(writePos); err != nil {
+					return nil, err
+				}
 				numCount = 0
 				state = stateNormal
 			} else if b == rrepChar {
 				if escStart == 0 {
 					escFirst = true
 				}
-				ensure(writePos + int(numCount))
+				// 溢出安全判定（与上游 `numCount > allocatedLength ||
+				// cacheBufPos > allocatedLength - numCount` 同构）。
+				if numCount > uint32(limit) || writePos > limit-int(numCount) {
+					return nil, ErrInvalidSequence
+				}
+				if err := ensure(writePos + int(numCount)); err != nil {
+					return nil, err
+				}
 				for k := 0; k < int(numCount); k++ {
 					buf[writePos+k] = prevChar
 				}
