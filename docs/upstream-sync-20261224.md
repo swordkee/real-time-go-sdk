@@ -65,7 +65,7 @@
   官方 C `rsslEncodeMsg` 逐类逐标志生成 **70 条消息向量**（8 类消息 × 解码相关 flags、key/serviceId 边界、state/qos/postUser/reqKey/partNum/rights）、
   官方 C 原语解码 **236 条向量**（REAL 全 hint 0..35、UInt/Int/Enum/Date/Time/DateTime/Buffer 全长度与 blank 哨兵），
   Go 解码输出逐字段 diff 全等（`scripts/check-official-rtsdk.sh`，黄金语料固化在 `rwf/testdata/official_parity_*.txt|tsv`）。
-- 真实 ADS 联调（隧道 `[LOCAL_TUNNEL] → [ADS_HOST]:[ADS_PORT]`，user `[DACS_USER]`，service `MC`，serviceId=359，`XAG=`/`XAU=`）：
+- 真实 ADS 联调（按台账经 SSH 跳板隧道接入（地址/端口/用户名脱敏），service `MC`，serviceId=359，`XAG=`/`XAU=`）：
   `Login accepted by host [ADS_HOSTNAME]`，15s 内 2 REFRESH + 398 UPDATE；
   抓取 12 条真实行情帧逐帧喂给真实 `librssl.so` 解码 oracle，BID/ASK/TIMACT **12/12 一致**，
   DSPLY_NAME/ACTIV_DATE/QUOTIM_MS 亦逐项一致。
