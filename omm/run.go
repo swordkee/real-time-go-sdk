@@ -153,8 +153,10 @@ func (c *Consumer) handleLogin(m *rwf.Msg) (done bool, err error) {
 		if m.State != nil {
 			st = fmt.Sprintf("stream=%d data=%d code=%d text=%q", m.State.StreamState, m.State.DataState, m.State.Code, string(m.State.Text))
 		}
-		if m.State != nil && m.State.StreamState == rwf.StreamOpen {
-			c.logger().Info("ETA-EMA 登录状态（OPEN，非致命）", "state", st)
+		// C LoginCallbackClient.cpp:1033-1037：仅 HAS_STATE 且 streamState != OPEN 才致命；
+		// 无 state 的状态消息为非终止通知。
+		if m.State == nil || m.State.StreamState == rwf.StreamOpen {
+			c.logger().Info("ETA-EMA 登录状态（非致命）", "state", st)
 			return false, nil
 		}
 		return false, fmt.Errorf("omm: 登录被拒（%s）", st)

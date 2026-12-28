@@ -1,0 +1,236 @@
+REAL  ret=15 blank=1 hint=0 value=0 str=
+REAL 00 ret=0 blank=1 hint=0 value=0 str=
+REAL 0006 ret=0 blank=0 hint=0 value=6 str=0.00000000000006
+REAL 00068268 ret=0 blank=0 hint=0 value=426600 str=0.00000000426600
+REAL 0006826800000000 ret=0 blank=0 hint=0 value=1832233048473600 str=18.32233048473600
+REAL 000682680000000000 ret=0 blank=0 hint=0 value=469051660409241600 str=4690.51660409241600
+REAL 01 ret=0 blank=1 hint=0 value=0 str=
+REAL 0106 ret=0 blank=0 hint=1 value=6 str=0.0000000000006
+REAL 01068268 ret=0 blank=0 hint=1 value=426600 str=0.0000000426600
+REAL 0106826800000000 ret=0 blank=0 hint=1 value=1832233048473600 str=183.2233048473600
+REAL 010682680000000000 ret=0 blank=0 hint=1 value=469051660409241600 str=46905.1660409241600
+REAL 02 ret=0 blank=1 hint=0 value=0 str=
+REAL 0206 ret=0 blank=0 hint=2 value=6 str=0.000000000006
+REAL 02068268 ret=0 blank=0 hint=2 value=426600 str=0.000000426600
+REAL 0206826800000000 ret=0 blank=0 hint=2 value=1832233048473600 str=1832.233048473600
+REAL 020682680000000000 ret=0 blank=0 hint=2 value=469051660409241600 str=469051.660409241600
+REAL 03 ret=0 blank=1 hint=0 value=0 str=
+REAL 0306 ret=0 blank=0 hint=3 value=6 str=0.00000000006
+REAL 03068268 ret=0 blank=0 hint=3 value=426600 str=0.00000426600
+REAL 0306826800000000 ret=0 blank=0 hint=3 value=1832233048473600 str=18322.33048473600
+REAL 030682680000000000 ret=0 blank=0 hint=3 value=469051660409241600 str=4690516.60409241600
+REAL 04 ret=0 blank=1 hint=0 value=0 str=
+REAL 0406 ret=0 blank=0 hint=4 value=6 str=0.0000000006
+REAL 04068268 ret=0 blank=0 hint=4 value=426600 str=0.0000426600
+REAL 0406826800000000 ret=0 blank=0 hint=4 value=1832233048473600 str=183223.3048473600
+REAL 040682680000000000 ret=0 blank=0 hint=4 value=469051660409241600 str=46905166.0409241600
+REAL 05 ret=0 blank=1 hint=0 value=0 str=
+REAL 0506 ret=0 blank=0 hint=5 value=6 str=0.000000006
+REAL 05068268 ret=0 blank=0 hint=5 value=426600 str=0.000426600
+REAL 0506826800000000 ret=0 blank=0 hint=5 value=1832233048473600 str=1832233.048473600
+REAL 050682680000000000 ret=0 blank=0 hint=5 value=469051660409241600 str=469051660.409241600
+REAL 06 ret=0 blank=1 hint=0 value=0 str=
+REAL 0606 ret=0 blank=0 hint=6 value=6 str=0.00000006
+REAL 06068268 ret=0 blank=0 hint=6 value=426600 str=0.00426600
+REAL 0606826800000000 ret=0 blank=0 hint=6 value=1832233048473600 str=18322330.48473600
+REAL 060682680000000000 ret=0 blank=0 hint=6 value=469051660409241600 str=4690516604.09241600
+REAL 07 ret=0 blank=1 hint=0 value=0 str=
+REAL 0706 ret=0 blank=0 hint=7 value=6 str=0.0000006
+REAL 07068268 ret=0 blank=0 hint=7 value=426600 str=0.0426600
+REAL 0706826800000000 ret=0 blank=0 hint=7 value=1832233048473600 str=183223304.8473600
+REAL 070682680000000000 ret=0 blank=0 hint=7 value=469051660409241600 str=46905166040.9241600
+REAL 08 ret=0 blank=1 hint=0 value=0 str=
+REAL 0806 ret=0 blank=0 hint=8 value=6 str=0.000006
+REAL 08068268 ret=0 blank=0 hint=8 value=426600 str=0.426600
+REAL 0806826800000000 ret=0 blank=0 hint=8 value=1832233048473600 str=1832233048.473600
+REAL 080682680000000000 ret=0 blank=0 hint=8 value=469051660409241600 str=469051660409.241600
+REAL 09 ret=0 blank=1 hint=0 value=0 str=
+REAL 0906 ret=0 blank=0 hint=9 value=6 str=0.00006
+REAL 09068268 ret=0 blank=0 hint=9 value=426600 str=4.26600
+REAL 0906826800000000 ret=0 blank=0 hint=9 value=1832233048473600 str=18322330484.73600
+REAL 090682680000000000 ret=0 blank=0 hint=9 value=469051660409241600 str=4690516604092.41600
+REAL 0a ret=0 blank=1 hint=0 value=0 str=
+REAL 0a06 ret=0 blank=0 hint=10 value=6 str=0.0006
+REAL 0a068268 ret=0 blank=0 hint=10 value=426600 str=42.6600
+REAL 0a06826800000000 ret=0 blank=0 hint=10 value=1832233048473600 str=183223304847.3600
+REAL 0a0682680000000000 ret=0 blank=0 hint=10 value=469051660409241600 str=46905166040924.1600
+REAL 0b ret=0 blank=1 hint=0 value=0 str=
+REAL 0b06 ret=0 blank=0 hint=11 value=6 str=0.006
+REAL 0b068268 ret=0 blank=0 hint=11 value=426600 str=426.600
+REAL 0b06826800000000 ret=0 blank=0 hint=11 value=1832233048473600 str=1832233048473.600
+REAL 0b0682680000000000 ret=0 blank=0 hint=11 value=469051660409241600 str=469051660409241.600
+REAL 0c ret=0 blank=1 hint=0 value=0 str=
+REAL 0c06 ret=0 blank=0 hint=12 value=6 str=0.06
+REAL 0c068268 ret=0 blank=0 hint=12 value=426600 str=4266.00
+REAL 0c06826800000000 ret=0 blank=0 hint=12 value=1832233048473600 str=18322330484736.00
+REAL 0c0682680000000000 ret=0 blank=0 hint=12 value=469051660409241600 str=4690516604092416.00
+REAL 0d ret=0 blank=1 hint=0 value=0 str=
+REAL 0d06 ret=0 blank=0 hint=13 value=6 str=0.6
+REAL 0d068268 ret=0 blank=0 hint=13 value=426600 str=42660.0
+REAL 0d06826800000000 ret=0 blank=0 hint=13 value=1832233048473600 str=183223304847360.0
+REAL 0d0682680000000000 ret=0 blank=0 hint=13 value=469051660409241600 str=46905166040924160.0
+REAL 0e ret=0 blank=1 hint=0 value=0 str=
+REAL 0e06 ret=0 blank=0 hint=14 value=6 str=6
+REAL 0e068268 ret=0 blank=0 hint=14 value=426600 str=426600
+REAL 0e06826800000000 ret=0 blank=0 hint=14 value=1832233048473600 str=1832233048473600
+REAL 0e0682680000000000 ret=0 blank=0 hint=14 value=469051660409241600 str=469051660409241600
+REAL 0f ret=0 blank=1 hint=0 value=0 str=
+REAL 0f06 ret=0 blank=0 hint=15 value=6 str=60
+REAL 0f068268 ret=0 blank=0 hint=15 value=426600 str=4266000
+REAL 0f06826800000000 ret=0 blank=0 hint=15 value=1832233048473600 str=18322330484736000
+REAL 0f0682680000000000 ret=0 blank=0 hint=15 value=469051660409241600 str=4690516604092416000
+REAL 10 ret=0 blank=1 hint=0 value=0 str=
+REAL 1006 ret=0 blank=0 hint=16 value=6 str=600
+REAL 10068268 ret=0 blank=0 hint=16 value=426600 str=42660000
+REAL 1006826800000000 ret=0 blank=0 hint=16 value=1832233048473600 str=183223304847360000
+REAL 100682680000000000 ret=0 blank=0 hint=16 value=469051660409241600 str=46905166040924160000
+REAL 11 ret=0 blank=1 hint=0 value=0 str=
+REAL 1106 ret=0 blank=0 hint=17 value=6 str=6000
+REAL 11068268 ret=0 blank=0 hint=17 value=426600 str=426600000
+REAL 1106826800000000 ret=0 blank=0 hint=17 value=1832233048473600 str=1832233048473600000
+REAL 110682680000000000 ret=0 blank=0 hint=17 value=469051660409241600 str=469051660409241600000
+REAL 12 ret=0 blank=1 hint=0 value=0 str=
+REAL 1206 ret=0 blank=0 hint=18 value=6 str=60000
+REAL 12068268 ret=0 blank=0 hint=18 value=426600 str=4266000000
+REAL 1206826800000000 ret=0 blank=0 hint=18 value=1832233048473600 str=18322330484736000000
+REAL 120682680000000000 ret=0 blank=0 hint=18 value=469051660409241600 str=4690516604092416000000
+REAL 13 ret=0 blank=1 hint=0 value=0 str=
+REAL 1306 ret=0 blank=0 hint=19 value=6 str=600000
+REAL 13068268 ret=0 blank=0 hint=19 value=426600 str=42660000000
+REAL 1306826800000000 ret=0 blank=0 hint=19 value=1832233048473600 str=183223304847360000000
+REAL 130682680000000000 ret=0 blank=0 hint=19 value=469051660409241600 str=46905166040924160000000
+REAL 14 ret=0 blank=1 hint=0 value=0 str=
+REAL 1406 ret=0 blank=0 hint=20 value=6 str=6000000
+REAL 14068268 ret=0 blank=0 hint=20 value=426600 str=426600000000
+REAL 1406826800000000 ret=0 blank=0 hint=20 value=1832233048473600 str=1832233048473600000000
+REAL 140682680000000000 ret=0 blank=0 hint=20 value=469051660409241600 str=469051660409241600000000
+REAL 15 ret=0 blank=1 hint=0 value=0 str=
+REAL 1506 ret=0 blank=0 hint=21 value=6 str=60000000
+REAL 15068268 ret=0 blank=0 hint=21 value=426600 str=4266000000000
+REAL 1506826800000000 ret=0 blank=0 hint=21 value=1832233048473600 str=18322330484736000000000
+REAL 150682680000000000 ret=0 blank=0 hint=21 value=469051660409241600 str=4690516604092416000000000
+REAL 16 ret=0 blank=1 hint=0 value=0 str=
+REAL 1606 ret=0 blank=0 hint=22 value=6 str=6
+REAL 16068268 ret=0 blank=0 hint=22 value=426600 str=426600
+REAL 160682680000000000 ret=0 blank=0 hint=22 value=469051660409241600 str=469051660409241600
+REAL 17 ret=0 blank=1 hint=0 value=0 str=
+REAL 1706 ret=0 blank=0 hint=23 value=6 str=3
+REAL 17068268 ret=0 blank=0 hint=23 value=426600 str=213300
+REAL 170682680000000000 ret=0 blank=0 hint=23 value=469051660409241600 str=234525830204620800
+REAL 18 ret=0 blank=1 hint=0 value=0 str=
+REAL 1806 ret=0 blank=0 hint=24 value=6 str=1 2/4
+REAL 18068268 ret=0 blank=0 hint=24 value=426600 str=106650
+REAL 180682680000000000 ret=0 blank=0 hint=24 value=469051660409241600 str=117262915102310400
+REAL 19 ret=0 blank=1 hint=0 value=0 str=
+REAL 1906 ret=0 blank=0 hint=25 value=6 str=6/8
+REAL 19068268 ret=0 blank=0 hint=25 value=426600 str=53325
+REAL 190682680000000000 ret=0 blank=0 hint=25 value=469051660409241600 str=58631457551155200
+REAL 1a ret=0 blank=1 hint=0 value=0 str=
+REAL 1a06 ret=0 blank=0 hint=26 value=6 str=6/16
+REAL 1a068268 ret=0 blank=0 hint=26 value=426600 str=26662 8/16
+REAL 1a0682680000000000 ret=0 blank=0 hint=26 value=469051660409241600 str=29315728775577600
+REAL 1b ret=0 blank=1 hint=0 value=0 str=
+REAL 1b06 ret=0 blank=0 hint=27 value=6 str=6/32
+REAL 1b068268 ret=0 blank=0 hint=27 value=426600 str=13331 8/32
+REAL 1b0682680000000000 ret=0 blank=0 hint=27 value=469051660409241600 str=14657864387788800
+REAL 1c ret=0 blank=1 hint=0 value=0 str=
+REAL 1c06 ret=0 blank=0 hint=28 value=6 str=6/64
+REAL 1c068268 ret=0 blank=0 hint=28 value=426600 str=6665 40/64
+REAL 1c0682680000000000 ret=0 blank=0 hint=28 value=469051660409241600 str=7328932193894400
+REAL 1d ret=0 blank=1 hint=0 value=0 str=
+REAL 1d06 ret=0 blank=0 hint=29 value=6 str=6/128
+REAL 1d068268 ret=0 blank=0 hint=29 value=426600 str=3332 104/128
+REAL 1d0682680000000000 ret=0 blank=0 hint=29 value=469051660409241600 str=3664466096947200
+REAL 1e ret=0 blank=1 hint=0 value=0 str=
+REAL 1e06 ret=0 blank=0 hint=30 value=6 str=6/256
+REAL 1e068268 ret=0 blank=0 hint=30 value=426600 str=1666 104/256
+REAL 1e0682680000000000 ret=0 blank=0 hint=30 value=469051660409241600 str=1832233048473600
+REAL 1f ret=0 blank=1 hint=0 value=0 str=
+REAL 1f06 ret=-29 blank=0 hint=31 value=6 str=
+REAL 1f068268 ret=-29 blank=0 hint=31 value=426600 str=
+REAL 1f0682680000000000 ret=-29 blank=0 hint=31 value=469051660409241600 str=
+REAL 20 ret=0 blank=1 hint=0 value=0 str=
+REAL 2006 ret=0 blank=1 hint=0 value=6 str=
+REAL 20068268 ret=0 blank=1 hint=0 value=426600 str=
+REAL 200682680000000000 ret=0 blank=1 hint=0 value=469051660409241600 str=
+REAL 21 ret=0 blank=0 hint=33 value=0 str=Inf
+REAL 2106 ret=0 blank=0 hint=33 value=6 str=Inf
+REAL 21068268 ret=0 blank=0 hint=33 value=426600 str=Inf
+REAL 210682680000000000 ret=0 blank=0 hint=33 value=469051660409241600 str=Inf
+REAL 22 ret=0 blank=0 hint=34 value=0 str=-Inf
+REAL 2206 ret=0 blank=0 hint=34 value=6 str=-Inf
+REAL 22068268 ret=0 blank=0 hint=34 value=426600 str=-Inf
+REAL 220682680000000000 ret=0 blank=0 hint=34 value=469051660409241600 str=-Inf
+REAL 23 ret=0 blank=0 hint=35 value=0 str=NaN
+REAL 2306 ret=0 blank=0 hint=35 value=6 str=NaN
+REAL 23068268 ret=0 blank=0 hint=35 value=426600 str=NaN
+REAL 230682680000000000 ret=0 blank=0 hint=35 value=469051660409241600 str=NaN
+UINT  ret=15 value=0
+INT  ret=15 value=0
+UINT 80 ret=0 value=128
+INT 80 ret=0 value=-128
+UINT 8091 ret=0 value=32913
+INT 8091 ret=0 value=-32623
+UINT 8091a2 ret=0 value=8425890
+INT 8091a2 ret=0 value=-8351326
+UINT 8091a2b3 ret=0 value=2157028019
+INT 8091a2b3 ret=0 value=-2137939277
+UINT 8091a2b3c4 ret=0 value=552199173060
+INT 8091a2b3c4 ret=0 value=-547312454716
+UINT 8091a2b3c4d5 ret=0 value=141362988303573
+INT 8091a2b3c4d5 ret=0 value=-140111988407083
+UINT 8091a2b3c4d5e6 ret=0 value=36188925005714918
+INT 8091a2b3c4d5e6 ret=0 value=-35868669032213018
+UINT 8091a2b3c4d5e6f7 ret=0 value=9264364801463019255
+INT 8091a2b3c4d5e6f7 ret=0 value=-9182379272246532361
+UINT 8091a2b3c4d5e6f788 ret=-26 value=0
+INT 8091a2b3c4d5e6f788 ret=-26 value=0
+UINT 00 ret=0 value=0
+INT 00 ret=0 value=0
+UINT 0000 ret=0 value=0
+INT 0000 ret=0 value=0
+UINT 000000 ret=0 value=0
+INT 000000 ret=0 value=0
+UINT 00000000 ret=0 value=0
+INT 00000000 ret=0 value=0
+UINT 0000000000 ret=0 value=0
+INT 0000000000 ret=0 value=0
+UINT 000000000000 ret=0 value=0
+INT 000000000000 ret=0 value=0
+UINT 00000000000000 ret=0 value=0
+INT 00000000000000 ret=0 value=0
+UINT 0000000000000000 ret=0 value=0
+INT 0000000000000000 ret=0 value=0
+ENUM  ret=15 value=0
+ENUM 01 ret=0 value=1
+ENUM 0102 ret=0 value=258
+ENUM 010203 ret=-26 value=0
+DATE  ret=15 value=0000-00-00
+DATE 170b07ea ret=0 value=2026-11-23
+DATE 00000000 ret=15 value=0000-00-00
+DATE 010203 ret=-26 value=0000-00-00
+TIME  ret=15 value=00:00:00.000,0,0
+TIME ffff ret=15 value=255:255:255.65535,2047,2047
+TIME 062d ret=0 value=06:45:00.000,0,0
+TIME ffffff ret=15 value=255:255:255.65535,2047,2047
+TIME 062d00 ret=0 value=06:45:00.000,0,0
+TIME ffffffffff ret=15 value=255:255:255.65535,2047,2047
+TIME 062d000064 ret=0 value=06:45:00.100,0,0
+TIME ffffffffff07ff ret=15 value=255:255:255.65535,2047,2047
+TIME 062d0000640005 ret=0 value=06:45:00.100,5,0
+TIME ffffffffff3fffff ret=15 value=255:255:255.65535,2047,2047
+TIME 062d000064100507 ret=0 value=06:45:00.100,5,519
+TIME 00 ret=-26 value=00:00:00.000,0,0
+TIME 000000 ret=0 value=00:00:00.000,0,0
+TIME 0000000000 ret=0 value=00:00:00.000,0,0
+DATETIME  ret=15 value=0000-00-00 00:00:00.000,0,0
+DATETIME 00000000ffffffffff3fffff ret=15 value=0000-00-00 255:255:255.65535,2047,2047
+DATETIME 170c07ea062d000064100507 ret=0 value=2026-12-23 06:45:00.100,5,519
+DATETIME 170c07ea062d ret=0 value=2026-12-23 06:45:00.000,0,0
+DATETIME 170c07ea062d00 ret=0 value=2026-12-23 06:45:00.000,0,0
+DATETIME 170c07ea062d000064 ret=0 value=2026-12-23 06:45:00.100,0,0
+DATETIME 170c07ea062d0000640005 ret=0 value=2026-12-23 06:45:00.100,5,0
+DATETIME 0000000000000000 ret=-26 value=0000-00-00 00:00:00.000,0,0
+DATETIME 0000000000000000000b ret=-26 value=0000-00-00 00:00:00.000,0,0
+BUFFER  ret=15 value=
+BUFFER 414243 ret=0 value=414243

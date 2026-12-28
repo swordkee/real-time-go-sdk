@@ -38,6 +38,11 @@ func TestUpstreamLoginStateSemantics(t *testing.T) {
 		t.Errorf("OPEN STATUS 应非致命，实际 err=%v", err)
 	}
 
+	// 无 state 的 login STATUS → 非致命（C: HAS_STATE 才判）
+	if _, err := c.handleLogin(&rwf.Msg{Class: rwf.MsgClassStatus}); err != nil {
+		t.Errorf("无 state 的 STATUS 应非致命，实际 err=%v", err)
+	}
+
 	// CLOSED(4) STATUS → 致命 fail-closed
 	if _, err := c.handleLogin(&rwf.Msg{
 		Class: rwf.MsgClassStatus,

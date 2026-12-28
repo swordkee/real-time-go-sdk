@@ -15,4 +15,11 @@ func TestUpstreamEmptyDirectoryNoData(t *testing.T) {
 	if len(services) != 0 {
 		t.Errorf("空目录应返回 0 个 service，实际 %d", len(services))
 	}
+
+	// MAP 容器但 0 字节 body：C mapDecoder.c:39-43 同样返回 NO_DATA
+	frame9 := refreshFrame(DomainSource, DefaultStreamID, nil)
+	services, err = DecodeResponse(frame9)
+	if err != nil || len(services) != 0 {
+		t.Errorf("MAP 空体应视为空目录，实际 services=%v err=%v", services, err)
+	}
 }

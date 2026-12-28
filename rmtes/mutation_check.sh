@@ -19,7 +19,7 @@ cleanup() {
 trap cleanup EXIT
 
 run_tests() {
-  env CGO_ENABLED=0 GOWORK=off GOFLAGS=-mod=mod go test ./rmtes >/dev/null 2>&1
+  env CGO_ENABLED=0 GOWORK=off GOFLAGS=-mod=readonly go test ./rmtes >/dev/null 2>&1
 }
 
 fail=0

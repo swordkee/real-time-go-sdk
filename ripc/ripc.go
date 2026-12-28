@@ -280,9 +280,9 @@ func (c *Conn) handshake() error {
 	if err := c.processConnAck(ack); err != nil {
 		return err
 	}
-	// C ipcWaitAck/ipcSendClientKey：按**协商后的** ripcVersion 门控 v14 第三腿，
-	// 请求 v14 但对端降级到 v13 时不得发送 client key 帧。
-	if c.ripcVersion > ripcVer13 {
+	// C ipcWaitAck:7885 + ipcSendClientKey:6113：只要客户端请求了 key exchange（v14），
+	// 就必须走第三腿；若对端降级到 v13，ipcSendClientKey 返回 RIPC_CONN_ERROR（fail-closed）。
+	if c.cfg.ConnVersion > connVer13 {
 		if err := c.sendClientKey(); err != nil {
 			return err
 		}
@@ -404,8 +404,9 @@ func (c *Conn) processConnAck(b []byte) error {
 		return fmt.Errorf("%w: 服务端指定未知压缩类型 %d", ErrProtocol, c.compression)
 	}
 	c.decomp = newDecompressor(byte(c.compression), int(c.maxUserMsg))
-	// C ipcWaitAck:7468：协商 v14 且 connack 19 偏移带 KEY_EXCHANGE 标记才解析 P/G/send_key。
-	if c.ripcVersion > ripcVer13 && len(b) > 19 && b[19] == keyExchange {
+	// C ipcWaitAck:7468：客户端请求 key exchange 且协商版本 > RIPC_VERSION_13 时解析，
+	// connack 缺段或 encLen 非法一律 fail-closed（不看 b[19] 做 fail-open 放宽）。
+	if c.cfg.ConnVersion > connVer13 && c.ripcVersion > ripcVer13 {
 		if err := c.parseKeyExchange(b); err != nil {
 			return err
 		}
@@ -449,6 +450,11 @@ func (c *Conn) parseKeyExchange(b []byte) error {
 //   - 随机数 C 用 randull()（全 64 位，无区间约束）；这里用 crypto/rand 取全 64 位，
 //     协议字节与 C 完全同构（随机源更强，不影响互通）。
 func (c *Conn) sendClientKey() error {
+	// C ipcSendClientKey:6113-6150：请求了 key exchange 但协商版本 <= CONN_VERSION_13
+	// 属非法连接版本，直接 RIPC_CONN_ERROR（不静默跳过第三腿）。
+	if c.ripcVersion <= ripcVer13 {
+		return fmt.Errorf("%w: 客户端请求 v14 key exchange 但协商 ripcVersion=%d", ErrProtocol, c.ripcVersion)
+	}
 	if c.exType != trSL1 || len(c.pBytes) != 8 {
 		// 与 C 一致：不知道对端类型时回 0 长度 key。
 		return c.writeRaw([]byte{0x00, 0x04, keyExchange, 0x00})
@@ -528,23 +534,37 @@ func (c *Conn) dispatchFrame(b []byte) error {
 		extOp = b[3]
 		hdrLen = 4
 	}
+	// C rsslSocketTransportImpl.c:1183-1200,2195-2213：CONN_VERSION_13+ fragId 为
+	// 2 字节（firstFragHdrLen=6 / subsequentFragHdrLen=2），v10..12 为 1 字节（5/1）。
+	fragIDLen := 2
+	if c.cfg.ConnVersion <= connVer12 {
+		fragIDLen = 1
+	}
 	var fragID uint16
 	var fragTotal uint32
 	isFragFirst, isFragNext := false, false
 	if extOp&extFragHeader != 0 {
-		if len(b) < 10 {
+		if len(b) < 8+fragIDLen {
 			return fmt.Errorf("%w: 分片头截断", ErrProtocol)
 		}
 		fragTotal = binary.BigEndian.Uint32(b[4:8])
-		fragID = binary.BigEndian.Uint16(b[8:10])
-		hdrLen = 10
+		if fragIDLen == 2 {
+			fragID = binary.BigEndian.Uint16(b[8:10])
+		} else {
+			fragID = uint16(b[8])
+		}
+		hdrLen = 8 + fragIDLen
 		isFragFirst = true
 	} else if extOp&extFrag != 0 {
-		if len(b) < 6 {
+		if len(b) < 4+fragIDLen {
 			return fmt.Errorf("%w: 分片 id 截断", ErrProtocol)
 		}
-		fragID = binary.BigEndian.Uint16(b[4:6])
-		hdrLen = 6
+		if fragIDLen == 2 {
+			fragID = binary.BigEndian.Uint16(b[4:6])
+		} else {
+			fragID = uint16(b[4])
+		}
+		hdrLen = 4 + fragIDLen
 		isFragNext = true
 	}
 	if hdrLen > len(b) {
@@ -642,11 +662,15 @@ func (c *Conn) dispatchCompressed(h ripcFrameHdr, payload []byte) error {
 		return fmt.Errorf("%w: 未协商压缩却收到压缩帧", ErrProtocol)
 	}
 	if h.opCode&ipcCompFrag != 0 {
-		if len(c.compPending)+len(payload) > maxFrameBudget {
-			return fmt.Errorf("%w: 压缩分片累计超过上限", ErrProtocol)
+		if len(payload) > maxFrameBudget {
+			return fmt.Errorf("%w: 压缩分片超过上限", ErrProtocol)
 		}
-		c.compPending = append(c.compPending, payload...)
-		c.compHdr = h
+		// C rsslSocketTransportImpl.c:1211-1226：tempDecompressBuf 每次被覆盖重写，
+		// decompressBuf 首帧头（1157-1203）只在首段建立后保持不变。
+		c.compPending = append([]byte(nil), payload...)
+		if c.compHdr.opCode == 0 {
+			c.compHdr = h
+		}
 		return nil
 	}
 	comp := payload

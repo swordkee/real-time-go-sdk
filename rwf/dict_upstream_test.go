@@ -27,6 +27,9 @@ func TestUpstreamEnumeratedDictionaryRows(t *testing.T) {
 		{"CURRENCY", 15, DataEnum},
 		{"DIVIDENDTP", 37, DataEnum},
 		{"BID", 22, DataReal},
+		{"HDLN_PE", 30013, DataArray},
+		{"CASH_RATES", 30141, DataVector},
+		{"ALERT_LIST", 30014, DataSeries},
 	} {
 		def, ok := d.ByFID(c.fid)
 		if !ok || def.Name != c.name || def.DataType != c.typ {

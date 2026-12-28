@@ -152,6 +152,18 @@ func rwfTypeToDataType(t string) uint8 {
 		return DataAsciiStr
 	case "BUFFER":
 		return DataBuffer
+	case "ARRAY":
+		return DataArray
+	case "VECTOR":
+		return DataVector
+	case "SERIES":
+		return DataSeries
+	case "MAP":
+		return DataMap
+	case "ELEMENT_LIST":
+		return DataElementList
+	case "FIELD_LIST":
+		return DataFieldList
 	}
 	return DataUnknown
 }

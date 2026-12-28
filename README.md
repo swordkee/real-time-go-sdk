@@ -98,6 +98,8 @@ CGO_ENABLED=0 go test -count=1 ./...
 # 真实 ETA C 对拍门禁（需本机 librssl.so + 头文件 + 官方 RDMFieldDictionary，
 # 路径由 ETA_INC / ETA_LIB / ETA_DICT 指定；见 docs/upstream-sync-20261224.md）
 bash scripts/check-translation-parity.sh
+# 官方 RTSDK C 2.4.1.L2 1:1 差分对拍门禁（70 条消息类全标志位 + 236 条原语全长度/hint）
+bash scripts/check-official-rtsdk.sh
 
 # 零 .so / 零 purego 自证
 go list -deps ./... | grep -c 'ebitengine/purego'   # → 0

@@ -38,13 +38,15 @@ const (
 	DomainMarketPrice = 6
 )
 
-// 容器类型（rsslDataTypeEnums.h RsslDataType）。
+// 数据类型/容器类型（rsslDataTypeEnums.h RsslDataType）。
 const (
 	ContainerTypeMin = 128
 	DataNoData       = 128
 	DataFieldList    = 132
 	DataElementList  = 133
+	DataVector       = 136
 	DataMap          = 137
+	DataSeries       = 138
 )
 
 // MsgKeyFlags（rsslMsgKey.h）。
@@ -206,6 +208,13 @@ type Msg struct {
 	GroupID         []byte
 	HasQos          bool
 	Qos             Qos
+	HasWorstQos     bool
+	WorstQos        Qos
+	PermData        []byte
+	ExtHeader       []byte
+	PostUserAddr    uint32
+	PostUserID      uint32
+	AckText         []byte
 	PartNum         uint16
 	UpdateTyp       uint8 // updateMsg.updateType（0=unsolicited）
 	AckID           uint32
@@ -431,10 +440,11 @@ func decodePostUserInfo(r *reader, hdrEnd int, m *Msg) (bool, error) {
 	if hdrEnd-r.pos < 8 {
 		return false, nil
 	}
-	if _, err := r.u32(); err != nil { // postUserAddr
+	var err error
+	if m.PostUserAddr, err = r.u32(); err != nil { // postUserAddr
 		return false, err
 	}
-	if _, err := r.u32(); err != nil { // postUserId
+	if m.PostUserID, err = r.u32(); err != nil { // postUserId
 		return false, err
 	}
 	m.HasPostUser = true
@@ -470,7 +480,7 @@ func decodeRefresh(r *reader, m *Msg, hdrEnd int) error {
 		return err
 	}
 	if m.Flags&RefreshHasPermData != 0 {
-		if _, err = r.buffer15(); err != nil {
+		if m.PermData, err = r.buffer15(); err != nil {
 			return err
 		}
 	}
@@ -490,7 +500,7 @@ func decodeRefresh(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&RefreshHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 	}
@@ -560,7 +570,7 @@ func decodeUpdate(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&UpdateHasPermData != 0 {
-		if _, err = r.buffer15(); err != nil {
+		if m.PermData, err = r.buffer15(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -577,7 +587,7 @@ func decodeUpdate(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&UpdateHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 	}
@@ -622,7 +632,7 @@ func decodeStatus(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&StatusHasPermData != 0 {
-		if _, err = r.buffer15(); err != nil {
+		if m.PermData, err = r.buffer15(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -639,7 +649,7 @@ func decodeStatus(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&StatusHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -696,9 +706,10 @@ func decodeRequest(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&RequestHasWorstQos != 0 {
-		if _, err = decodeQos(r); err != nil {
+		if m.WorstQos, err = decodeQos(r); err != nil {
 			return err
 		}
+		m.HasWorstQos = true
 	}
 	ks, err := r.resBitU15()
 	if err != nil {
@@ -708,7 +719,7 @@ func decodeRequest(r *reader, m *Msg, hdrEnd int) error {
 		return err
 	}
 	if m.Flags&RequestHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 	}
@@ -737,7 +748,7 @@ func decodeGeneric(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&GenericHasPermData != 0 {
-		if _, err = r.buffer15(); err != nil {
+		if m.PermData, err = r.buffer15(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -754,7 +765,7 @@ func decodeGeneric(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&GenericHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -795,10 +806,10 @@ func decodePost(r *reader, m *Msg, hdrEnd int) error {
 	}
 	m.ContainerType = ct + ContainerTypeMin
 	// Post 的 postUserInfo 是必备字段（没有 flags 控制）
-	if _, err = r.u32(); err != nil {
+	if m.PostUserAddr, err = r.u32(); err != nil {
 		return err
 	}
-	if _, err = r.u32(); err != nil {
+	if m.PostUserID, err = r.u32(); err != nil {
 		return err
 	}
 	m.HasPostUser = true
@@ -814,7 +825,7 @@ func decodePost(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&PostHasPermData != 0 {
-		if _, err = r.buffer15(); err != nil {
+		if m.PermData, err = r.buffer15(); err != nil {
 			return err
 		}
 	}
@@ -831,7 +842,7 @@ func decodePost(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&PostHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 	}
@@ -869,7 +880,7 @@ func decodeClose(r *reader, m *Msg, hdrEnd int) error {
 	}
 	m.ContainerType = ct + ContainerTypeMin
 	if m.Flags&CloseHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -899,7 +910,7 @@ func decodeAck(r *reader, m *Msg, hdrEnd int) error {
 	}
 	if m.Flags&AckHasText != 0 {
 		// C 用 rwfGetBuffer16（optByteU16 形态），不是 buffer15
-		if _, err = r.buffer16(); err != nil {
+		if m.AckText, err = r.buffer16(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {
@@ -922,7 +933,7 @@ func decodeAck(r *reader, m *Msg, hdrEnd int) error {
 		}
 	}
 	if m.Flags&AckHasExtendedHeader != 0 {
-		if _, err = r.buffer8(); err != nil {
+		if m.ExtHeader, err = r.buffer8(); err != nil {
 			return err
 		}
 		if r.pos > len(r.b) {

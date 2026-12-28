@@ -4,3 +4,6 @@ PRCTCK_1   "TICK:UP/DOWN"          14  NULL        ENUMERATED    2 ( 1 )  ENUM  
 CURRENCY   "CURRENCY"              15  NULL        ENUMERATED    5 ( 3 )  ENUM             2
 DIVIDENDTP "DIVIDEND TYPE"         37  NULL        ENUMERATED    3 ( 2 )  ENUM             1
 BID        "BID"                   22  BID_1       PRICE         17  REAL64        7
+HDLN_PE    "HEADLINE PE"        30013  NULL        NONE                0  ARRAY            0
+CASH_RATES "CASH RATES"         30141  NULL        NONE                0  VECTOR           0
+ALERT_LIST "ALERT LIST"         30014  NULL        NONE                0  SERIES           0

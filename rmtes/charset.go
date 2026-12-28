@@ -3,7 +3,7 @@ package rmtes
 // 本文件对应 C 侧 rsslCharSet.h / rsslCharSet.c 的字符集描述。
 // 结构体字段、取值与 initWorkingSet 的初始状态逐字对齐 C 实现。
 //
-// 来源：LSEG Real-Time-SDK（Apache-2.0），commit 7d219a600
+// 来源：LSEG Real-Time-SDK（Apache-2.0），commit 54722c8350a6
 //   Cpp-C/Eta/Impl/Codec/rtr/rsslCharSet.h
 //   Cpp-C/Eta/Impl/Codec/rsslCharSet.c
 

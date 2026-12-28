@@ -78,6 +78,10 @@ func connAck(ripcVersion uint32, maxMsgSize uint16, ping byte, withKeyExchange b
 		b = append(b, pb[:]...)
 		b = append(b, gb[:]...)
 		b = append(b, kb[:]...)
+	} else if ripcVersion == 9 {
+		// C ipcWaitAck:7468：v14 客户端请求了 key exchange，服务端必须带标记；
+		// encType=0/encLen=0 表示未知类型（客户端回 0 长度 key）。
+		b = append(b, keyExchange, 0, 0)
 	}
 	b = append(b, 1, 0) // 组件版本段（总长 1、字符串长 0）
 	binary.BigEndian.PutUint16(b[0:2], uint16(len(b)))

@@ -1,6 +1,6 @@
 // Package rmtes 实现 LSEG RMTES（ISO 2022 / Marketfeed）字节流到 UTF-8 的转换。
 //
-// 算法与转换表机械转写自 LSEG Real-Time-SDK（Apache-2.0，commit 7d219a600）：
+// 算法与转换表机械转写自 LSEG Real-Time-SDK（Apache-2.0，commit 54722c8350a6）：
 //
 //	Cpp-C/Eta/Impl/Codec/rsslRmtes.c
 //	Cpp-C/Eta/Impl/Codec/rsslcnvtab.c

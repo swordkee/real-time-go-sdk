@@ -41,29 +41,41 @@ func testCfg() Config {
 	return cfg
 }
 
-// C rsslSocketTransportImpl.c:7468 / 7885-7889：key exchange 第三腿按**协商后的**
-// versionNumber > RIPC_VERSION_13 门控，v14->v13 降级时不得发送 client key 帧。
-func TestUpstreamNegotiatedVersionGatesClientKey(t *testing.T) {
+// C rsslSocketTransportImpl.c:7885 + 6113-6150：v14 客户端请求 key exchange 后
+// 对端降级到 RIPC_VERSION_13 ⇒ ipcSendClientKey 返回 RIPC_CONN_ERROR（fail-closed）。
+func TestUpstreamDowngradeFailsClosed(t *testing.T) {
 	srv, cli := tcpPair(t)
 	defer srv.Close()
 	defer cli.Close()
 	cfg := testCfg() // cfg.ConnVersion = connVer14（请求 v14）
-	sentKey := make(chan bool, 1)
 	go func() {
 		_, _ = tryReadFrame(srv)
 		writeAll(t, srv, connAck(8 /* RIPC_VERSION_13 */, 6144, 60, false))
-		srv.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
-		b, err := tryReadFrame(srv)
-		_ = srv.SetReadDeadline(time.Time{})
-		sentKey <- (err == nil && len(b) > 0)
+		drainFrame(srv)
 	}()
-	c, err := New(cli, cfg)
-	if err != nil {
-		t.Fatalf("v13 降级握手应成功: %v", err)
+	_, err := New(cli, cfg)
+	if err == nil || !errors.Is(err, ErrProtocol) {
+		t.Fatalf("v14->v13 降级必须 fail-closed（ErrProtocol），实际 err=%v", err)
 	}
-	defer c.Close()
-	if <-sentKey {
-		t.Error("协商版本 v13 时仍发送了 v14 key exchange 第三腿（C 不会发送）")
+}
+
+// C rsslSocketTransportImpl.c:7468,7481：v14 请求了 key exchange 却收到缺段的 connack
+// 必须 fail-closed（不能靠 b[19] 判断做 fail-open 放宽）。
+func TestUpstreamV14ConnAckRequiresKeyExchange(t *testing.T) {
+	ack := connAck(9, 6144, 60, false)
+	// 删掉 keyExchange,0,0 三段（偏移 19..21），仅留组件版本段
+	ack = append(ack[:19], ack[22:]...)
+	binary.BigEndian.PutUint16(ack[:2], uint16(len(ack)))
+	srv, cli := tcpPair(t)
+	defer srv.Close()
+	defer cli.Close()
+	go func() {
+		_, _ = tryReadFrame(srv)
+		writeAll(t, srv, ack)
+		drainFrame(srv)
+	}()
+	if _, err := New(cli, testCfg()); err == nil || !errors.Is(err, ErrProtocol) {
+		t.Fatalf("v14 connack 缺 key exchange 段必须 fail-closed，实际 err=%v", err)
 	}
 }
 
@@ -181,6 +193,42 @@ func TestUpstreamCompressedFragPacking(t *testing.T) {
 		if err != nil || ping || !bytes.Equal(data, want) {
 			t.Fatalf("COMP_FRAG+packing 第 %d 条 = %q (ping=%v err=%v)，期望 %q", i+1, data, ping, err, want)
 		}
+	}
+}
+
+// C rsslSocketTransportImpl.c:1183-1200,2195-2213：CONN_VERSION_12 及以下 fragId 为 1 字节。
+func TestUpstreamV12OneByteFragID(t *testing.T) {
+	cfg := testCfg()
+	cfg.ConnVersion = connVer12
+	ack := connAck(7 /* RIPC_VERSION_12 */, 6144, 60, false)
+	c, srv := handshakeConn(t, cfg, ack)
+	defer c.Close()
+	defer srv.Close()
+
+	payload := []byte("v12-fragmented-payload")
+	cut := 7
+	first := make([]byte, 9+cut)
+	binary.BigEndian.PutUint16(first[:2], uint16(len(first)))
+	first[2] = ipcExtendedFlags | ipcData
+	first[3] = extFragHeader
+	binary.BigEndian.PutUint32(first[4:8], uint32(len(payload)))
+	first[8] = 0x42 // 1 字节 fragId
+	copy(first[9:], payload[:cut])
+	second := make([]byte, 5+len(payload)-cut)
+	binary.BigEndian.PutUint16(second[:2], uint16(len(second)))
+	second[2] = ipcExtendedFlags | ipcData
+	second[3] = extFrag
+	second[4] = 0x42
+	copy(second[5:], payload[cut:])
+	if err := c.dispatchFrame(first); err != nil {
+		t.Fatalf("首片解码失败: %v", err)
+	}
+	if err := c.dispatchFrame(second); err != nil {
+		t.Fatalf("后续片解码失败: %v", err)
+	}
+	got, ping, err := waitRead(c, time.Second)
+	if err != nil || ping || string(got) != string(payload) {
+		t.Fatalf("v12 分片装配 = %q (ping=%v err=%v)，期望 %q", got, ping, err, payload)
 	}
 }
 

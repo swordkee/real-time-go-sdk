@@ -13,7 +13,7 @@ import (
 //	tbl208b[1410-table2Start] = 0x4E9C  -> E4 BA 9C
 //	tblKatakana[0]            = 0xFF61  -> EF BD A1
 //
-// 生成方式见 gen_tables.py（来源 rsslcnvtab.c，commit 7d219a600，Apache-2.0）。
+// 生成方式见 gen_tables.py（来源 rsslcnvtab.c，commit 54722c8350a6，Apache-2.0）。
 
 func TestToUTF8PureASCII(t *testing.T) {
 	in := []byte("ABC xyz 123")

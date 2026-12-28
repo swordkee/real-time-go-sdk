@@ -48,14 +48,23 @@
 |---|---|---|
 | `rwf/message.go:84-146` | STATUS / GENERIC / POST / ACK 四类消息 flags 常量与 `rssl*Msg.h` 不符；POST 虚构 `PostHasPostUserInfo` | 按 C 头文件逐条订正；`rwf/parity_c_test.go` 同套错误向量同步订正 |
 | `rwf/dict.go:115-123` | `ENUMERATED … ( n ) ENUM` 行取到 `"("`，官方字典 2167 行 ENUM 字段被丢弃 | 取末列 RWF LEN 的倒数第 2 列作 RWF 类型 |
-| `ripc/ripc.go` | `IPC_COMP_FRAG` 两帧压缩丢失首帧头（PACKING/FRAG）；key exchange 第三腿按请求版本而非协商版本门控；`encLen` 未校验；未压缩帧缺 `IPC_DATA` 完整性位；帧长未按协商 `maxMsgSize` 截断；v10–12 多发组件版本段、NAK 长度/hname 截断 | 保存首帧头 `compHdr` 并在解压后按首帧语义分发；全部改为 C 口径 fail-closed |
+| `ripc/ripc.go` | `IPC_COMP_FRAG` 两帧压缩丢失首帧头（PACKING/FRAG）；v14 key exchange 缺 `encLen`/缺段未校验、降级未 fail-closed；未压缩帧缺 `IPC_DATA` 完整性位；帧长未按协商 `maxMsgSize` 截断；v10–12 多发组件版本段、NAK 长度/hname 截断 | 保存首帧头 `compHdr` 并在解压后按首帧语义分发；v14→v13 降级按 C `ipcSendClientKey:6113` 返回 `ErrProtocol`；全部改为 C 口径 fail-closed |
 | `omm/run.go:130-152` | 登录 `OPEN/SUSPECT` refresh 与任何 login STATUS 均断线重连 | 对齐 `LoginCallbackClient.cpp:783,791,1037`：仅 `streamState != OPEN` 致命 |
 | `directory/directory.go:131-133` | 空目录 `NO_DATA` 被判错误 | 对齐 `DirectoryServiceStore.cpp:1984-2002` 视为空 service 成功 |
 | `rmtes/rmtes.go:570,577` | ESC `% 0` / 通用 ESC 缓存余量少 1 字节 | 对齐 `rsslRmtes.c:1301,1321` 的 `>3` / `>2` |
 
+**独立第二遍复审追加修复**（3×P2 + 6×P3）：
+- `ripc` v14 connack 不再按 `b[19]` fail-open 放宽，缺 key exchange 段 / `encLen!=24` / v14→v13 降级一律 `ErrProtocol`（对齐 `ipcWaitAck:7468` + `ipcSendClientKey:6113`）；`CONN_VERSION_12` 及以下 fragId 切 1 字节；连续 `COMP_FRAG` 覆盖暂存缓冲且保留首帧头；黄金 hex 门禁先断言 4 类帧编码成功数防 0 命中假通过。
+- `omm` 无 state 的 login STATUS 改非致命（C `HAS_STATE` 才判）；`directory` 0 字节 MAP body 同按空目录成功；`rwf/dict.go` 补齐 ARRAY/VECTOR/SERIES/MAP/ELEMENT_LIST/FIELD_LIST 容器类型映射；`rmtes/mutation_check.sh` 改 `-mod=readonly`；`rmtes` 生成注释基线订正到 `54722c8350a6`。
+
 **门禁与证据**：
 - 新增 C oracle `docs/reference/eta-rwf-flags-oracle.c`（真实 `librssl.so` `rsslEncodeMsg`）生成 STATUS/GENERIC/POST/ACK 黄金 hex；
   `scripts/check-translation-parity.sh` 编译 C oracle → 核对 C 常量与黄金 hex → 用完整上游 `RDMFieldDictionary` 跑 go build/vet/test → 4/4 RMTES 变异 + STATUS 标志位变异自检，全 PASS。
+- **官方库 1:1 差分对拍**：构建官方 RTSDK C 2.4.1.L2（`VERSION eta3.10.1.1`）真实 `librssl.so`，
+  新增 `docs/reference/eta-official-parity-oracle.c` + `examples/parity-probe` + `rwf/canonical.go`，
+  官方 C `rsslEncodeMsg` 逐类逐标志生成 **70 条消息向量**（8 类消息 × 解码相关 flags、key/serviceId 边界、state/qos/postUser/reqKey/partNum/rights）、
+  官方 C 原语解码 **236 条向量**（REAL 全 hint 0..35、UInt/Int/Enum/Date/Time/DateTime/Buffer 全长度与 blank 哨兵），
+  Go 解码输出逐字段 diff 全等（`scripts/check-official-rtsdk.sh`，黄金语料固化在 `rwf/testdata/official_parity_*.txt|tsv`）。
 - 真实 ADS 联调（隧道 `[LOCAL_TUNNEL] → [ADS_HOST]:[ADS_PORT]`，user `[DACS_USER]`，service `MC`，serviceId=359，`XAG=`/`XAU=`）：
   `Login accepted by host [ADS_HOSTNAME]`，15s 内 2 REFRESH + 398 UPDATE；
   抓取 12 条真实行情帧逐帧喂给真实 `librssl.so` 解码 oracle，BID/ASK/TIMACT **12/12 一致**，

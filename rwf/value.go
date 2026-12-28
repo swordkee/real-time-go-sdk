@@ -45,6 +45,10 @@ func (r Real) String() string {
 	if r.Blank {
 		return ""
 	}
+	// C rsslRealToString:733-778 对非法 hint（31/32 或 >35）返回 NULL，输出空串
+	if r.Hint > RealHintNotANumber || r.Hint == 31 || r.Hint == 32 {
+		return ""
+	}
 	switch r.Hint {
 	case RealHintInfinity:
 		return "Inf"

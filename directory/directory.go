@@ -129,9 +129,9 @@ func DecodeResponse(payload []byte) ([]Service, error) {
 		return nil, fmt.Errorf("%w: msgClass=%d 非 REFRESH/UPDATE", rwf.ErrInvalidData, msg.Class)
 	}
 	// C DirectoryServiceStore.cpp:1984-2002 + mapDecoder.c:39-43：
-	// 空目录的 body 为 RSSL_DT_NO_DATA（128），rsslDecodeMap 返回 RSSL_RET_NO_DATA，
-	// EMA 视作「当前无 service」的成功解码。
-	if msg.ContainerType == rwf.DataNoData {
+	// 空目录的 body 为 RSSL_DT_NO_DATA（128），且 rsslDecodeMap 对 end==position
+	// 一律返回 RSSL_RET_NO_DATA，EMA 视作「当前无 service」的成功解码。
+	if msg.ContainerType == rwf.DataNoData || len(msg.Body) == 0 {
 		if len(msg.Body) != 0 {
 			return nil, fmt.Errorf("%w: NO_DATA 容器带 %d 字节额外数据", rwf.ErrInvalidData, len(msg.Body))
 		}
