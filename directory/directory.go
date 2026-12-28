@@ -114,7 +114,7 @@ func RequestWithFilter(streamID int32, filter uint32) ([]byte, error) {
 // DecodeResponse 解一条完整 RWF directory 消息（带 2 字节 headerSize 前缀，
 // 即 rwf.DecodeMsg 的输入），返回 service 增量列表。
 //
-// fail-closed：非 directory 域/非 REFRESH|UPDATE/非 MAP、非法长度、未知
+// fail-closed：非 directory 域/非 REFRESH|UPDATE/非 MAP|NO_DATA、非法长度、未知
 // MAP action、缺 SERVICE_INFO/Name 一律返回 error，绝不返回「有 id 没 name」的
 // Service。DELETE 会正常交付（ActionDelete、ServiceName 为空）供上层清映射。
 func DecodeResponse(payload []byte) ([]Service, error) {
@@ -128,8 +128,17 @@ func DecodeResponse(payload []byte) ([]Service, error) {
 	if msg.Class != rwf.MsgClassRefresh && msg.Class != rwf.MsgClassUpdate {
 		return nil, fmt.Errorf("%w: msgClass=%d 非 REFRESH/UPDATE", rwf.ErrInvalidData, msg.Class)
 	}
+	// C DirectoryServiceStore.cpp:1984-2002 + mapDecoder.c:39-43：
+	// 空目录的 body 为 RSSL_DT_NO_DATA（128），rsslDecodeMap 返回 RSSL_RET_NO_DATA，
+	// EMA 视作「当前无 service」的成功解码。
+	if msg.ContainerType == rwf.DataNoData {
+		if len(msg.Body) != 0 {
+			return nil, fmt.Errorf("%w: NO_DATA 容器带 %d 字节额外数据", rwf.ErrInvalidData, len(msg.Body))
+		}
+		return []Service{}, nil
+	}
 	if msg.ContainerType != rwf.DataMap {
-		return nil, fmt.Errorf("%w: containerType=%d 非 MAP(137)", rwf.ErrInvalidData, msg.ContainerType)
+		return nil, fmt.Errorf("%w: containerType=%d 非 MAP(137)/NO_DATA(128)", rwf.ErrInvalidData, msg.ContainerType)
 	}
 	return decodeServiceMap(msg.Body)
 }

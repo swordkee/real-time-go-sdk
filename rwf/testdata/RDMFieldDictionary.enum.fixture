@@ -1,0 +1,6 @@
+! 摘录自 RTSDK Cpp-C/etc/RDMFieldDictionary（54722c8350a6），用于锁住 ENUMERATED 行解析
+RDN_EXCHID "IDN EXCHANGE ID"        4  NULL        ENUMERATED    3 ( 3 )  ENUM             1
+PRCTCK_1   "TICK:UP/DOWN"          14  NULL        ENUMERATED    2 ( 1 )  ENUM             1
+CURRENCY   "CURRENCY"              15  NULL        ENUMERATED    5 ( 3 )  ENUM             2
+DIVIDENDTP "DIVIDEND TYPE"         37  NULL        ENUMERATED    3 ( 2 )  ENUM             1
+BID        "BID"                   22  BID_1       PRICE         17  REAL64        7

@@ -81,38 +81,42 @@ const (
 	UpdateHasPostUserInfo   = 0x0200
 )
 
-// StatusMsgFlags（rsslStatusMsg.h）。
+// StatusMsgFlags（rsslStatusMsg.h:70-80，ETAC 3.10.1 逐条核对）。
+// 注意 0x040/0x080/0x400 分别是 CLEAR_CACHE/PRIVATE_STREAM/QUALIFIED_STREAM，不是字段标志。
 const (
 	StatusHasExtendedHeader = 0x0001
 	StatusHasPermData       = 0x0002
 	StatusHasMsgKey         = 0x0008
 	StatusHasGroupID        = 0x0010
 	StatusHasState          = 0x0020
-	StatusHasPostUserInfo   = 0x0400
-	StatusHasReqMsgKey      = 0x0800
+	StatusHasPostUserInfo   = 0x0100
+	StatusHasReqMsgKey      = 0x0200
 )
 
-// GenericMsgFlags（rsslGenericMsg.h）。
+// GenericMsgFlags（rsslGenericMsg.h:70-79，ETAC 3.10.1 逐条核对）。
 const (
 	GenericHasExtendedHeader  = 0x0001
 	GenericHasPermData        = 0x0002
-	GenericHasMsgKey          = 0x0008
-	GenericHasSeqNum          = 0x0010
+	GenericHasMsgKey          = 0x0004
+	GenericHasSeqNum          = 0x0008
+	GenericMessageComplete    = 0x0010
 	GenericHasSecondarySeqNum = 0x0020
 	GenericHasPartNum         = 0x0040
 	GenericHasReqMsgKey       = 0x0080
 )
 
-// PostMsgFlags（rsslPostMsg.h）。
+// PostMsgFlags（rsslPostMsg.h:68-77，ETAC 3.10.1 逐条核对）。
+// postUserInfo 是 POST 消息 header 的必备字段，不受 flag 控制（见 decodePost）。
 const (
 	PostHasExtendedHeader = 0x0001
-	PostHasPermData       = 0x0002
-	PostHasMsgKey         = 0x0008
-	PostHasSeqNum         = 0x0010
-	PostHasPostID         = 0x0020
-	PostHasPartNum        = 0x0040
-	PostHasPostUserRights = 0x0080
-	PostHasPostUserInfo   = 0x0100
+	PostHasPostID         = 0x0002
+	PostHasMsgKey         = 0x0004
+	PostHasSeqNum         = 0x0008
+	PostComplete          = 0x0020
+	PostAck               = 0x0040
+	PostHasPermData       = 0x0080
+	PostHasPartNum        = 0x0100
+	PostHasPostUserRights = 0x0200
 )
 
 // RequestMsgFlags（rsslRequestMsg.h，ETAC 3.10.1 头文件逐条核对）。
@@ -131,13 +135,15 @@ const (
 	RequestHasWorstQos       = 0x0080
 )
 
-// AckMsgFlags（rsslAckMsg.h）。
+// AckMsgFlags（rsslAckMsg.h:66-73，ETAC 3.10.1 逐条核对）。
 const (
 	AckHasExtendedHeader = 0x0001
 	AckHasText           = 0x0002
-	AckHasMsgKey         = 0x0004
-	AckHasNakCode        = 0x0008
-	AckHasSeqNum         = 0x0010
+	AckPrivateStream     = 0x0004
+	AckHasSeqNum         = 0x0008
+	AckHasMsgKey         = 0x0010
+	AckHasNakCode        = 0x0020
+	AckQualifiedStream   = 0x0040
 )
 
 // CloseMsgFlags（rsslCloseMsg.h）。

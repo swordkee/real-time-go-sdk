@@ -55,10 +55,11 @@ const (
 	connVer12      = 0x15
 	connVer13      = 0x16
 	connVer14      = 0x17
+	ripcVer13      = 8        // ripc.h: RIPC_VERSION_13（v14 的 key exchange 仅在 >8 时启用）
 	keyExchange    = 0x08     // CONN_VERSION_14 的 key exchange 标志（请求 flags 位）
 	trSL1          = 1        // 唯一支持的 key exchange 类型
 	connAckHdrLen  = 10       // connack 的 headerLength 字段值（IPC_100_CONN_ACK）
-	dataHeaderLen  = 3        // 数据帧固定头长度
+	dataHeaderLen  = 3        // 数据帧固定头长度（IPC_100_DATA_HEADER_SIZE）
 	connReqMinHdr  = 14       // V10_MIN_CONN_HDR
 	connAckCommonH = 18       // IPC_100_CONN_ACK_AND_COMMON_HEADERS
 	maxFrameBudget = 64 << 20 // 单条（分片装配后）消息上限，防对端 OOM
@@ -133,6 +134,16 @@ type event struct {
 	ping bool
 }
 
+// ripcFrameHdr 保存首帧的 opcode/extOp/分片头（对照 C decompressBuf 重建的头）。
+type ripcFrameHdr struct {
+	opCode      byte
+	extOp       byte
+	fragID      uint16
+	fragTotal   uint32
+	isFragFirst bool
+	isFragNext  bool
+}
+
 // Conn 一条已握手的 RIPC 连接。
 type Conn struct {
 	cfg Config
@@ -159,7 +170,9 @@ type Conn struct {
 	// 且 C 侧 zlib 发送阈值 = maxMsgSize，我们的请求远小于它）。
 	decomp decompressor
 	// compPending 对应 C 的 tempDecompressBuf：IPC_COMP_FRAG 的第一段先缓存，第二段到达后一起解压。
+	// 同时记住首帧头（C 的 decompressBuf 会重建该头，解压后按它的 PACKING/FRAG 语义投递）。
 	compPending []byte
+	compHdr     ripcFrameHdr
 
 	// v14 key exchange（connack 里下发的 P/G/send_key；sharedKey 仅保留以便未来应用层加解密）。
 	exType    byte
@@ -253,7 +266,10 @@ func (c *Conn) logf(format string, args ...any) {
 
 // handshake 发 conn request → 读 connack →（v14）key exchange。
 func (c *Conn) handshake() error {
-	req := c.buildConnRequest()
+	req, err := c.buildConnRequest()
+	if err != nil {
+		return err
+	}
 	if err := c.writeRaw(req); err != nil {
 		return fmt.Errorf("ripc: 发送 conn request 失败: %w", err)
 	}
@@ -264,7 +280,9 @@ func (c *Conn) handshake() error {
 	if err := c.processConnAck(ack); err != nil {
 		return err
 	}
-	if c.cfg.ConnVersion > connVer13 {
+	// C ipcWaitAck/ipcSendClientKey：按**协商后的** ripcVersion 门控 v14 第三腿，
+	// 请求 v14 但对端降级到 v13 时不得发送 client key 帧。
+	if c.ripcVersion > ripcVer13 {
 		if err := c.sendClientKey(); err != nil {
 			return err
 		}
@@ -275,7 +293,7 @@ func (c *Conn) handshake() error {
 }
 
 // buildConnRequest 对照 ipcConnecting()（CONN_VERSION_10..14 客户端分支）。
-func (c *Conn) buildConnRequest() []byte {
+func (c *Conn) buildConnRequest() ([]byte, error) {
 	hostname := c.cfg.Hostname
 	if hostname == "" {
 		hostname, _ = os.Hostname()
@@ -286,15 +304,24 @@ func (c *Conn) buildConnRequest() []byte {
 			addr = la.IP.String()
 		}
 	}
+	if len(hostname) > 255 || len(addr) > 255 {
+		return nil, fmt.Errorf("%w: hostname/addr 超 1 字节长度上限（%d/%d）", ErrProtocol, len(hostname), len(addr))
+	}
 	compVerLen := 0 // 无组件版本字符串（C 默认 componentVerLen=0）
 	const bitmapLen = 0
+	// C rsslSocketTransportImpl.c:6672：组件版本段仅 CONN_VERSION_13+ 携带
+	withCompVer := c.cfg.ConnVersion > connVer12
 
 	hdrSize := connReqMinHdr + len(hostname) + len(addr) + 2 // +2：hostnameLen/addrLen 两个长度字节
 	if c.cfg.ConnVersion > connVer11 {
 		hdrSize++ // v12+ 多一个 protocolType 字节
 	}
 	compVerTotal := compVerLen + 1 // 组件版本总长度字节（1 + 字符串长度）
-	total := hdrSize + compVerTotal + 1
+	compVerBytes := 0
+	if withCompVer {
+		compVerBytes = compVerTotal + 1
+	}
+	total := hdrSize + compVerBytes
 
 	b := make([]byte, 0, total)
 	b = append(b, 0, 0) // len 稍后回填
@@ -317,10 +344,12 @@ func (c *Conn) buildConnRequest() []byte {
 	b = append(b, hostname...)
 	b = append(b, byte(len(addr)))
 	b = append(b, addr...)
-	b = append(b, byte(compVerTotal), byte(compVerLen)) // 组件版本段（空字符串）
+	if withCompVer {
+		b = append(b, byte(compVerTotal), byte(compVerLen)) // 组件版本段（空字符串）
+	}
 	b[0] = byte(len(b) >> 8)
 	b[1] = byte(len(b))
-	return b
+	return b, nil
 }
 
 // processConnAck 对照 ipcWaitAck() 的解析分支。
@@ -337,12 +366,13 @@ func (c *Conn) processConnAck(b []byte) error {
 	}
 	opCode := b[3]
 	if opCode&extConnNak != 0 {
+		if len(b) < connAckHdrLen {
+			return fmt.Errorf("%w: connack NAK 过短（%d < %d）", ErrProtocol, len(b), connAckHdrLen)
+		}
 		text := ""
-		if len(b) > 8 {
-			n := int(binary.BigEndian.Uint16(b[6:8]))
-			if n > 0 && 8+n <= len(b) {
-				text = string(b[8 : 8+n])
-			}
+		n := int(binary.BigEndian.Uint16(b[6:8]))
+		if n > 0 && 8+n <= len(b) {
+			text = string(b[8 : 8+n])
 		}
 		return fmt.Errorf("%w: %s", ErrConnNak, text)
 	}
@@ -374,30 +404,42 @@ func (c *Conn) processConnAck(b []byte) error {
 		return fmt.Errorf("%w: 服务端指定未知压缩类型 %d", ErrProtocol, c.compression)
 	}
 	c.decomp = newDecompressor(byte(c.compression), int(c.maxUserMsg))
-	if c.ripcVersion > 8 { // RIPC_VERSION_13 以上带 key exchange + 组件版本段
-		c.parseKeyExchange(b)
+	// C ipcWaitAck:7468：协商 v14 且 connack 19 偏移带 KEY_EXCHANGE 标记才解析 P/G/send_key。
+	if c.ripcVersion > ripcVer13 && len(b) > 19 && b[19] == keyExchange {
+		if err := c.parseKeyExchange(b); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
 // parseKeyExchange 从 connack 里取 P/G/send_key（v14 第三腿用）。
-func (c *Conn) parseKeyExchange(b []byte) {
+// C rsslSocketTransportImpl.c:7468-7515：cc >= 22，TR_SL_1 时 cc >= 46 且 encLen == 24，
+// 否则 RIPC_CONN_ERROR（fail-closed）。
+func (c *Conn) parseKeyExchange(b []byte) error {
 	// 布局：19 字节公共头/压缩级别 + 1 字节 KEY_EXCHANGE 标记 + 1 字节类型 + 1 字节长度 +
 	// 8 字节 P + 8 字节 G + 8 字节 send_key（与 C ipcWaitAck 的 tempIter 完全一致）。
 	if len(b) < 22 {
-		return
+		return fmt.Errorf("%w: connack 缺 key exchange 类型/长度", ErrProtocol)
 	}
 	if b[19] != keyExchange { // 服务端没做 key exchange
-		return
+		return nil
 	}
-	encType := b[20]
-	if encType != trSL1 || len(b) < 22+24 {
-		return
+	encType, encLen := b[20], b[21]
+	if encType == trSL1 {
+		if len(b) < 22+24 || encLen != 24 {
+			return fmt.Errorf("%w: key exchange 长度非法（cc=%d encLen=%d，期望 24）", ErrProtocol, len(b), encLen)
+		}
+		c.exType = encType
+		c.pBytes = append([]byte(nil), b[22:30]...)
+		c.gBytes = append([]byte(nil), b[30:38]...)
+		c.sendKey = append([]byte(nil), b[38:46]...)
+		return nil
 	}
-	c.exType = encType
-	c.pBytes = append([]byte(nil), b[22:30]...)
-	c.gBytes = append([]byte(nil), b[30:38]...)
-	c.sendKey = append([]byte(nil), b[38:46]...)
+	if 22+int(encLen) > len(b) {
+		return fmt.Errorf("%w: 未知 key exchange 类型 %d 长度越界", ErrProtocol, encType)
+	}
+	return nil
 }
 
 // sendClientKey 对照 ipcSendClientKey()：算 client_send_key 并发 12 字节帧。
@@ -459,6 +501,10 @@ func (c *Conn) readRawFrame() ([]byte, error) {
 	if n < 3 {
 		return nil, fmt.Errorf("%w: 帧长度非法 %d", ErrProtocol, n)
 	}
+	// C rsslSocketTransportImpl.c:946,1006,7793：maxMsgSize = maxUserMsgSize + dataHeaderLen。
+	if c.maxUserMsg > 0 && n > int(c.maxUserMsg)+dataHeaderLen {
+		return nil, fmt.Errorf("%w: 帧长度 %d 超过协商 maxMsgSize %d", ErrProtocol, n, int(c.maxUserMsg)+dataHeaderLen)
+	}
 	if n > maxFrameBudget {
 		return nil, fmt.Errorf("%w: 帧长度超限 %d", ErrProtocol, n)
 	}
@@ -505,29 +551,44 @@ func (c *Conn) dispatchFrame(b []byte) error {
 		return fmt.Errorf("%w: 帧头长度超帧（%d > %d）", ErrProtocol, hdrLen, len(b))
 	}
 	payload := b[hdrLen:]
-
-	// 压缩帧：payload 是压缩数据，解压后再按 PACKING 拆分/投递（C: ipcReadSession 的
-	// 「decompress before processing the rest of the header」）。
-	if opCode&ipcCompData != 0 {
-		return c.dispatchCompressed(opCode, payload)
+	h := ripcFrameHdr{
+		opCode: opCode, extOp: extOp, fragID: fragID, fragTotal: fragTotal,
+		isFragFirst: isFragFirst, isFragNext: isFragNext,
 	}
 
-	if isFragFirst {
-		if fragTotal == 0 || fragTotal > maxFrameBudget {
-			return fmt.Errorf("%w: 分片总长非法 %d", ErrProtocol, fragTotal)
+	// C rsslSocketTransportImpl.c:1018-1029：未压缩帧必须带 IPC_DATA 完整性位。
+	if opCode&ipcCompData == 0 && opCode&ipcData == 0 {
+		return fmt.Errorf("%w: 未压缩帧缺 IPC_DATA 位（opcode=%#x）", ErrProtocol, opCode)
+	}
+
+	// 压缩帧：payload 是压缩数据，解压后再按首帧头的 PACKING/FRAG 拆分/装配
+	// （C: ipcReadSession 的「decompress before processing the rest of the header」）。
+	if opCode&ipcCompData != 0 {
+		return c.dispatchCompressed(h, payload)
+	}
+	return c.dispatchDecoded(h, payload)
+}
+
+// dispatchDecoded 按帧头语义（分片 / packing / 单条 / ping）投递已解压或未压缩的 payload。
+func (c *Conn) dispatchDecoded(h ripcFrameHdr, payload []byte) error {
+	if h.isFragFirst {
+		if h.fragTotal == 0 || h.fragTotal > maxFrameBudget {
+			return fmt.Errorf("%w: 分片总长非法 %d", ErrProtocol, h.fragTotal)
 		}
 		c.asmMu.Lock()
-		c.asm[fragID] = &assembly{total: fragTotal, buf: make([]byte, fragTotal)}
+		c.asm[h.fragID] = &assembly{
+			total: h.fragTotal, buf: make([]byte, h.fragTotal), packed: h.opCode&ipcPacking != 0,
+		}
 		c.asmMu.Unlock()
 		if len(payload) == 0 {
 			return nil
 		}
-		return c.appendFragment(fragID, payload)
+		return c.appendFragment(h.fragID, payload)
 	}
-	if isFragNext {
-		return c.appendFragment(fragID, payload)
+	if h.isFragNext {
+		return c.appendFragment(h.fragID, payload)
 	}
-	if opCode&ipcPacking != 0 {
+	if h.opCode&ipcPacking != 0 {
 		return c.dispatchPacked(payload)
 	}
 	if len(payload) == 0 {
@@ -555,52 +616,54 @@ func (c *Conn) appendFragment(fragID uint16, p []byte) error {
 	a.got += len(p)
 	done := a.got == len(a.buf)
 	var out []byte
+	var packed bool
 	if done {
 		out = a.buf
+		packed = a.packed
 		delete(c.asm, fragID)
 	}
 	c.asmMu.Unlock()
 	if done {
+		if packed {
+			return c.dispatchPacked(out)
+		}
 		c.emit(event{data: out})
 	}
 	return nil
 }
 
 // dispatchCompressed 处理压缩数据帧（对照 ipcReadSession 的压缩分支）：
-//   - IPC_COMP_FRAG：压缩数据的第一段，先缓存（C 的 tempDecompressBuf），等第二段；
+//   - IPC_COMP_FRAG：压缩数据的第一段，先缓存（C 的 tempDecompressBuf）**及其帧头**，等第二段；
 //   - 第二段（只有 IPC_COMP_DATA）：与缓存拼接后整体解压；
-//   - 解压后的 payload 再按 PACKING 拆分（压缩与 packing 可以叠加）。
-func (c *Conn) dispatchCompressed(opCode byte, payload []byte) error {
+//   - C decompressBuf 会重建首帧头（rsslSocketTransportImpl.c:1157-1203），因此解压后
+//     必须按首帧头的 PACKING/FRAG 语义拆分/装配，而不是第二帧的 IPC_COMP_DATA。
+func (c *Conn) dispatchCompressed(h ripcFrameHdr, payload []byte) error {
 	if c.decomp == nil {
 		return fmt.Errorf("%w: 未协商压缩却收到压缩帧", ErrProtocol)
 	}
-	if opCode&ipcCompFrag != 0 {
+	if h.opCode&ipcCompFrag != 0 {
 		if len(c.compPending)+len(payload) > maxFrameBudget {
 			return fmt.Errorf("%w: 压缩分片累计超过上限", ErrProtocol)
 		}
 		c.compPending = append(c.compPending, payload...)
+		c.compHdr = h
 		return nil
 	}
 	comp := payload
+	effHdr := h
 	if len(c.compPending) > 0 {
 		comp = make([]byte, 0, len(c.compPending)+len(payload))
 		comp = append(comp, c.compPending...)
 		comp = append(comp, payload...)
+		effHdr = c.compHdr
 		c.compPending = nil
+		c.compHdr = ripcFrameHdr{}
 	}
 	out, err := c.decomp.Decompress(comp)
 	if err != nil {
 		return fmt.Errorf("%w: 解压失败: %v", ErrProtocol, err)
 	}
-	if opCode&ipcPacking != 0 {
-		return c.dispatchPacked(out)
-	}
-	if len(out) == 0 {
-		c.emit(event{ping: true})
-		return nil
-	}
-	c.emit(event{data: out})
-	return nil
+	return c.dispatchDecoded(effHdr, out)
 }
 
 // dispatchPacked 拆 packing 帧：[uint16 len][msg]… （对照 rsslSocketRead 的 unpack 逻辑）。
@@ -789,7 +852,8 @@ func (c *Conn) PeerPingTimeout() time.Duration { return time.Duration(c.peerPing
 
 // assemblyKeyExchange 与分片装配用的内部字段（放在 Conn 结构补充）。
 type assembly struct {
-	total uint32
-	buf   []byte
-	got   int
+	total  uint32
+	buf    []byte
+	got    int
+	packed bool // 首片头带 IPC_PACKING 时，装配完成后按 packing 拆分
 }

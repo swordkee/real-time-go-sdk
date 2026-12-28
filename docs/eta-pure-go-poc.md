@@ -1,5 +1,9 @@
 # ETA RWF/OMM 纯 Go 直译可行性评估（PoC）
 
+> **归档注记（2026-12-28）**：本文 §8.3/§8.6 中「压缩/RMTES/directory 未实现」是当时状态，
+> 现已实现；以 [README.md](../README.md) 与 [docs/upstream-sync-20261224.md](upstream-sync-20261224.md)
+> 为准，本文保留当时结论不改写。
+
 > **结论：整条链路已纯 Go 打通**。解码（`rwf`）、请求编码（`rwf/encode`）、RIPC 传输（`ripc`）
 > 与客户端外壳（`native`）全部为纯 Go，`CGO_ENABLED=0` 编译出的 `examples/eta-probe`
 > 不含任何 cgo/dlopen 符号（`ldd` = not a dynamic executable）。

@@ -39,3 +39,24 @@
 2. `CGO_ENABLED=0 go build ./...`、`go vet ./...`、`go test -count=1 ./...`；
 3. `bash rmtes/mutation_check.sh`（4/4 变异转红）；
 4. `rwf` 的 RTSDK-11199 负例变异自检（去掉 `HAS_NAME` 守卫后必须转红）。
+
+## 2026-12-28 翻译一致性修复与真实 C / ADS 对拍
+
+对照 `54722c8350a6` 全量复审，修复以下 **6 类真实翻译偏差**（RIPC 层含 6 项协议不变量），并先建可证伪门禁（旧实现全红）再改实现（全绿）：
+
+| 层 | 偏差 | 修复 |
+|---|---|---|
+| `rwf/message.go:84-146` | STATUS / GENERIC / POST / ACK 四类消息 flags 常量与 `rssl*Msg.h` 不符；POST 虚构 `PostHasPostUserInfo` | 按 C 头文件逐条订正；`rwf/parity_c_test.go` 同套错误向量同步订正 |
+| `rwf/dict.go:115-123` | `ENUMERATED … ( n ) ENUM` 行取到 `"("`，官方字典 2167 行 ENUM 字段被丢弃 | 取末列 RWF LEN 的倒数第 2 列作 RWF 类型 |
+| `ripc/ripc.go` | `IPC_COMP_FRAG` 两帧压缩丢失首帧头（PACKING/FRAG）；key exchange 第三腿按请求版本而非协商版本门控；`encLen` 未校验；未压缩帧缺 `IPC_DATA` 完整性位；帧长未按协商 `maxMsgSize` 截断；v10–12 多发组件版本段、NAK 长度/hname 截断 | 保存首帧头 `compHdr` 并在解压后按首帧语义分发；全部改为 C 口径 fail-closed |
+| `omm/run.go:130-152` | 登录 `OPEN/SUSPECT` refresh 与任何 login STATUS 均断线重连 | 对齐 `LoginCallbackClient.cpp:783,791,1037`：仅 `streamState != OPEN` 致命 |
+| `directory/directory.go:131-133` | 空目录 `NO_DATA` 被判错误 | 对齐 `DirectoryServiceStore.cpp:1984-2002` 视为空 service 成功 |
+| `rmtes/rmtes.go:570,577` | ESC `% 0` / 通用 ESC 缓存余量少 1 字节 | 对齐 `rsslRmtes.c:1301,1321` 的 `>3` / `>2` |
+
+**门禁与证据**：
+- 新增 C oracle `docs/reference/eta-rwf-flags-oracle.c`（真实 `librssl.so` `rsslEncodeMsg`）生成 STATUS/GENERIC/POST/ACK 黄金 hex；
+  `scripts/check-translation-parity.sh` 编译 C oracle → 核对 C 常量与黄金 hex → 用完整上游 `RDMFieldDictionary` 跑 go build/vet/test → 4/4 RMTES 变异 + STATUS 标志位变异自检，全 PASS。
+- 真实 ADS 联调（隧道 `[LOCAL_TUNNEL] → [ADS_HOST]:[ADS_PORT]`，user `[DACS_USER]`，service `MC`，serviceId=359，`XAG=`/`XAU=`）：
+  `Login accepted by host [ADS_HOSTNAME]`，15s 内 2 REFRESH + 398 UPDATE；
+  抓取 12 条真实行情帧逐帧喂给真实 `librssl.so` 解码 oracle，BID/ASK/TIMACT **12/12 一致**，
+  DSPLY_NAME/ACTIV_DATE/QUOTIM_MS 亦逐项一致。

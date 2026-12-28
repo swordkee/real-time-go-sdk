@@ -204,10 +204,10 @@ func TestRefreshRequiresGroupIDByteAfterState(t *testing.T) {
 }
 
 func TestStatusPostUserAndReqKey(t *testing.T) {
-	// status flags = STATE|POST_USER_INFO|REQ_MSG_KEY = 0x20|0x400|0x800 = 0xC20（RB15 两字节 0x8C 0x20）
+	// status flags = STATE|POST_USER_INFO|REQ_MSG_KEY = 0x20|0x100|0x200 = 0x320（RB15 两字节 0x83 0x20）
 	key := []byte{0x02, 0x01, 'K'} // HAS_NAME "K"
 	tail := []byte{
-		0x8C, 0x20, // flags
+		0x83, 0x20, // flags
 		0x00,             // container
 		0x09, 0x00, 0x00, // state
 		0x00, 0x00, 0x00, 0x01, // postUserAddr
@@ -249,9 +249,9 @@ func TestPostUserInfoGuardUnsetsFlag(t *testing.T) {
 }
 
 func TestOtherClassesDecode(t *testing.T) {
-	// ACK: flags = TEXT|SEQ_NUM|NAK_CODE = 0x02|0x08|0x10 = 0x1A
+	// ACK: flags = TEXT|SEQ_NUM|NAK_CODE = 0x02|0x08|0x20 = 0x2A（rsslAckMsg.h）
 	tail := []byte{
-		0x1A, 0x00,
+		0x2A, 0x00,
 		0x00, 0x00, 0x00, 0x07, // ackId
 		0x02,                // nakCode
 		0x03, 'a', 'b', 'c', // text（buffer16）
@@ -265,9 +265,9 @@ func TestOtherClassesDecode(t *testing.T) {
 		t.Errorf("ACK 字段不对: %+v", m)
 	}
 
-	// POST: flags = POST_ID(0x20)；postUserInfo 必备 8 字节
+	// POST: flags = POST_ID(0x02)（rsslPostMsg.h）；postUserInfo 必备 8 字节
 	tail = []byte{
-		0x20, 0x00,
+		0x02, 0x00,
 		0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02,
 		0x00, 0x00, 0x00, 0x2A, // postId
 	}
@@ -279,9 +279,9 @@ func TestOtherClassesDecode(t *testing.T) {
 		t.Errorf("POST 字段不对: %+v", m)
 	}
 
-	// GENERIC: flags = SEQ_NUM|SECONDARY_SEQ_NUM = 0x10|0x20
+	// GENERIC: flags = SEQ_NUM|SECONDARY_SEQ_NUM = 0x08|0x20 = 0x28（rsslGenericMsg.h）
 	tail = []byte{
-		0x30, 0x00,
+		0x28, 0x00,
 		0x00, 0x00, 0x00, 0x01, // seq
 		0x00, 0x00, 0x00, 0x02, // secondary
 	}

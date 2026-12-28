@@ -95,6 +95,10 @@ CGO_ENABLED=0 go build ./...
 CGO_ENABLED=0 go vet ./...
 CGO_ENABLED=0 go test -count=1 ./...
 
+# 真实 ETA C 对拍门禁（需本机 librssl.so + 头文件 + 官方 RDMFieldDictionary，
+# 路径由 ETA_INC / ETA_LIB / ETA_DICT 指定；见 docs/upstream-sync-20261224.md）
+bash scripts/check-translation-parity.sh
+
 # 零 .so / 零 purego 自证
 go list -deps ./... | grep -c 'ebitengine/purego'   # → 0
 grep -rn 'dlopen\|librssl' --include='*.go' .        # → 无输出
@@ -106,8 +110,9 @@ grep -rn 'dlopen\|librssl' --include='*.go' .        # → 无输出
   分片与打包帧、v14 key exchange、心跳、watchlist 批量请求与断线整批重订阅。
 - 已提供 `directory` 包：RDM Source Directory（domain=4）请求编码与 serviceId/serviceName 解码（含 DELETE）；
   消费端仍可由配置/`ReqMsg` 显式给 serviceId，目录自动发现接入由业务编排决定。
-- 已支持 zlib（含 preset dictionary）与 LZ4 block 压缩/解压；连接请求会广播压缩协商标志，
-  对端强制压缩不再 fail-closed；zlib reader 复用与 LZ4 overlap memmove 降低分配/CPU。
+- 已支持 zlib（含 preset dictionary）与 LZ4 block 压缩/解压；连接请求的压缩位图长度恒 0
+  （不主动协商压缩），但按 C 语义接受对端强制压缩；zlib reader 复用与 LZ4 overlap memmove
+  降低分配/CPU。
 - 已提供 `rmtes` 包：RMTES→UTF-8 全表转换（21,203 表项，含控制字符/多字节/游标命令）。
 - 未实现：除 MARKET_PRICE 外的消费域、DACS 密码登录。
 - 依赖 `RDMFieldDictionary`（LSEG 官方字段字典）做 FID → 字段名映射；仓库内的

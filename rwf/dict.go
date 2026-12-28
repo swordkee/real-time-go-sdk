@@ -18,7 +18,9 @@ import (
 //	TIMACT     "TIME OF UPDATE"       5  NULL        TIME           5  TIME          5
 //
 // 描述列带引号且内含空格，不能按空白切：取首个引号前的名字，闭合引号后的
-// 第 1 个十进制字段为 FID、第 5 个字段为 RWF 类型。
+// 第 1 个十进制字段为 FID；末字段是 RWF LEN（数字），倒数第 2 个是 RWF 类型。
+// 这样可兼容 ENUMERATED 行中的 "( n )" 枚举表规模段（Cpp-C/etc/RDMFieldDictionary）：
+//   RDN_EXCHID "IDN EXCHANGE ID" 4 NULL ENUMERATED 3 ( 3 ) ENUM 1
 
 // FieldDef 一个字段定义。
 type FieldDef struct {
@@ -120,7 +122,11 @@ func parseDictLine(line string) (name string, fid uint16, rwfType string, ok boo
 	if err != nil {
 		return "", 0, "", false
 	}
-	return name, uint16(v), fields[4], true
+	// 末列恒为数字 RWF LEN；倒数第 2 列才是 RWF 类型。
+	if _, err := strconv.ParseUint(fields[len(fields)-1], 10, 16); err != nil {
+		return "", 0, "", false
+	}
+	return name, uint16(v), fields[len(fields)-2], true
 }
 
 // rwfTypeToDataType 字典 RWF 类型名 → RWF 数据类型枚举。

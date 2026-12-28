@@ -567,14 +567,16 @@ func ApplyToCache(input []byte) ([]byte, error) {
 				if pos >= n || input[pos] != 0x30 {
 					return nil, ErrInvalidSequence
 				}
-				if err := ensure(writePos + 3); err != nil {
+				// C rsslRmtes.c:1301：(allocatedLength - cacheBufPos) > 3，需留 4 字节余量
+				if err := ensure(writePos + 4); err != nil {
 					return nil, err
 				}
 				buf[writePos], buf[writePos+1], buf[writePos+2] = escChar, 0x25, 0x30
 				writePos += 3
 				state = stateNormal
 			} else {
-				if err := ensure(writePos + 2); err != nil {
+				// C rsslRmtes.c:1321：(allocatedLength - cacheBufPos) > 2，需留 3 字节余量
+				if err := ensure(writePos + 3); err != nil {
 					return nil, err
 				}
 				buf[writePos], buf[writePos+1] = escChar, b

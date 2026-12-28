@@ -127,24 +127,35 @@ func (c *Consumer) runOnce(ctx context.Context, tx Transport) error {
 }
 
 // handleLogin 处理 login 域的 refresh/status。done=登录被接受。
+// 对齐 EMA LoginCallbackClient.cpp:783,791,1037：只有 streamState != RSSL_STREAM_OPEN
+// 才是终态失败；OPEN/SUSPECT 是非终止告警（等待后续 refresh），OPEN 状态消息不致命。
 func (c *Consumer) handleLogin(m *rwf.Msg) (done bool, err error) {
 	switch m.Class {
 	case rwf.MsgClassRefresh:
 		if m.State == nil {
 			return false, nil
 		}
-		ok := m.State.StreamState == rwf.StreamOpen && m.State.DataState == rwf.DataOK
-		c.logger().Info("ETA-EMA 登录响应", "streamState", m.State.StreamState,
-			"dataState", m.State.DataState, "text", string(m.State.Text))
-		if !ok {
-			return false, fmt.Errorf("omm: 登录 refresh 非 OPEN/OK (stream=%d data=%d text=%q)",
-				m.State.StreamState, m.State.DataState, string(m.State.Text))
+		st := m.State
+		c.logger().Info("ETA-EMA 登录响应", "streamState", st.StreamState,
+			"dataState", st.DataState, "text", string(st.Text))
+		if st.StreamState != rwf.StreamOpen {
+			return false, fmt.Errorf("omm: 登录 refresh 非 OPEN (stream=%d data=%d text=%q)",
+				st.StreamState, st.DataState, string(st.Text))
+		}
+		if st.DataState != rwf.DataOK {
+			c.logger().Warn("ETA-EMA 登录 SUSPECT（非终止，等待后续 refresh）",
+				"dataState", st.DataState, "text", string(st.Text))
+			return false, nil
 		}
 		return true, nil
 	case rwf.MsgClassStatus:
 		st := "nil"
 		if m.State != nil {
 			st = fmt.Sprintf("stream=%d data=%d code=%d text=%q", m.State.StreamState, m.State.DataState, m.State.Code, string(m.State.Text))
+		}
+		if m.State != nil && m.State.StreamState == rwf.StreamOpen {
+			c.logger().Info("ETA-EMA 登录状态（OPEN，非致命）", "state", st)
+			return false, nil
 		}
 		return false, fmt.Errorf("omm: 登录被拒（%s）", st)
 	}
